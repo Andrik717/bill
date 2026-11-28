@@ -9,6 +9,8 @@ public class EchoIslandGame : MonoBehaviour
     public Camera viewCamera;
     [Header("Imported CC0 nature assets")]
     public GameObject oakTreePrefab, palmTreePrefab, pineTreePrefab, bushPrefab, rockPrefab, grassPrefab, flowerPrefab;
+    [Header("Imported CC0 ruin assets")]
+    public GameObject ruinWallPrefab, ruinCornerPrefab, ruinHalfWallPrefab, ruinPillarPrefab, ruinTowerBasePrefab, ruinTowerMidPrefab, ruinTowerTopPrefab, ruinStairsPrefab, ruinRocksPrefab, ruinBridgePrefab;
     public int shrinesLit;
     public int memoriesFound;
     public bool started;
@@ -23,7 +25,7 @@ public class EchoIslandGame : MonoBehaviour
     readonly List<MemoryShard> shards = new List<MemoryShard>();
     readonly List<EchoShrine> shrines = new List<EchoShrine>();
     Transform portal;
-    Material stone, darkStone, grass, gold, cyan, water, wood, leaf, crystal, glow;
+    Material stone, darkStone, grass, gold, cyan, water, waterfallMat, wood, leaf, crystal, glow;
     Light keyLight;
 
     void Awake()
@@ -100,6 +102,7 @@ public class EchoIslandGame : MonoBehaviour
         stone.mainTexture = MakeNoiseTexture(new Color(.13f,.19f,.23f),new Color(.38f,.43f,.44f),512,11f);
         darkStone.mainTexture = MakeNoiseTexture(new Color(.035f,.055f,.075f),new Color(.19f,.23f,.25f),512,9f);
         water.mainTexture = MakeNoiseTexture(new Color(.015f,.12f,.17f),new Color(.06f,.34f,.39f),512,4f);
+        waterfallMat = MakeWaterfallMaterial();
 
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
         RenderSettings.ambientSkyColor = new Color(.28f,.38f,.52f);
@@ -124,6 +127,7 @@ public class EchoIslandGame : MonoBehaviour
 
         // A floating island surrounded by a deep, reflective-looking ocean.
         Primitive("Endless sea", PrimitiveType.Plane, new Vector3(0,-12,4), new Vector3(120,1,120), water);
+        BuildWaterfalls();
         Primitive("Floating island foundation", PrimitiveType.Sphere, new Vector3(0,-2.2f,5), new Vector3(39,7,43), darkStone);
         Primitive("Island upper shelf", PrimitiveType.Cylinder, new Vector3(0,-.05f,5), new Vector3(35f,.8f,37f), grass);
         Primitive("Mossy clearing", PrimitiveType.Cylinder, new Vector3(0,.27f,5), new Vector3(33.4f,.12f,35.4f), grass);
@@ -163,6 +167,8 @@ public class EchoIslandGame : MonoBehaviour
                 Primitive("Old standing stone",PrimitiveType.Cube,p+Vector3.up*.9f,new Vector3(.55f,1.8f,.42f),darkStone).transform.rotation=Quaternion.Euler(0,Random.Range(0,360),Random.Range(-8,8));
             }
         }
+        BuildRuins();
+
         // Layered tree line, shrubs and ground cover using imported CC0 models.
         for(int i=0;i<13;i++)
         {
@@ -257,6 +263,79 @@ public class EchoIslandGame : MonoBehaviour
         lamp.transform.SetParent(camObj.transform);lamp.transform.localPosition=new Vector3(.25f,-.25f,.35f);
         AudioListener listener=camObj.AddComponent<AudioListener>();
         Application.targetFrameRate=120;
+    }
+
+
+    Material MakeWaterfallMaterial()
+    {
+        Material m=MakeMat("Translucent cascading water",new Color(.24f,.78f,.9f,.62f),.05f,.88f,true);
+        m.SetFloat("_Mode",3f);
+        m.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        m.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        m.SetInt("_ZWrite",0);
+        m.DisableKeyword("_ALPHATEST_ON");
+        m.EnableKeyword("_ALPHABLEND_ON");
+        m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        m.renderQueue=3000;
+        return m;
+    }
+
+    void BuildWaterfalls()
+    {
+        for(int i=0;i<4;i++)
+        {
+            float a=i*Mathf.PI*.5f+.25f;
+            Vector3 outward=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+            Vector3 tangent=new Vector3(-outward.z,0,outward.x);
+            Vector3 center=new Vector3(outward.x*16.8f,-.2f,5f+outward.z*16.8f);
+            GameObject fall=new GameObject("Island waterfall "+(i+1));
+            Mesh mesh=new Mesh();
+            mesh.name="Waterfall ribbon";
+            mesh.vertices=new Vector3[]{center-tangent*1.35f,center+tangent*1.35f,center-tangent*1.35f+Vector3.down*11.7f+outward*.8f,center+tangent*1.35f+Vector3.down*11.7f+outward*.8f};
+            mesh.uv=new Vector2[]{new Vector2(0,1),new Vector2(1,1),new Vector2(0,0),new Vector2(1,0)};
+            mesh.triangles=new int[]{0,2,1,2,3,1};
+            mesh.RecalculateNormals();
+            MeshFilter filter=fall.AddComponent<MeshFilter>();filter.sharedMesh=mesh;
+            MeshRenderer renderer=fall.AddComponent<MeshRenderer>();renderer.sharedMaterial=waterfallMat;
+            ParticleSystem spray=fall.AddComponent<ParticleSystem>();
+            var main=spray.main;main.loop=true;main.duration=3f;main.startLifetime=1.1f;
+            main.startSpeed=1.4f;main.startSize=new ParticleSystem.MinMaxCurve(.08f,.22f);
+            main.startColor=new Color(.55f,.9f,1f,.65f);main.maxParticles=110;
+            var emission=spray.emission;emission.rateOverTime=34;
+            var shape=spray.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(2.8f,.25f,.6f);
+            spray.transform.position=center+Vector3.down*11.25f+outward*.8f;
+            var noise=spray.noise;noise.enabled=true;noise.strength=.45f;
+            spray.Play();
+            Primitive("Waterfall pool mist",PrimitiveType.Sphere,spray.transform.position,new Vector3(3.2f,.25f,2.1f),water);
+        }
+    }
+
+    void BuildRuins()
+    {
+        SpawnArt(ruinStairsPrefab,new Vector3(0,.35f,12.4f),Vector3.one*1.15f,0,false);
+        for(int side=-1;side<=1;side+=2)
+        {
+            float x=side*6.2f;
+            SpawnArt(ruinWallPrefab,new Vector3(x,.55f,11.2f),Vector3.one*1.05f,side<0?90:270,false);
+            SpawnArt(ruinHalfWallPrefab,new Vector3(x,.6f,7.7f),Vector3.one*1.05f,side<0?90:270,false);
+            SpawnArt(ruinPillarPrefab,new Vector3(x,.55f,14.4f),Vector3.one*1.15f,0,false);
+            SpawnArt(ruinCornerPrefab,new Vector3(x,.55f,4.2f),Vector3.one,side<0?0:180,false);
+        }
+        Vector3[] towerSites={new Vector3(-13,.4f,1.5f),new Vector3(13,.4f,1.5f)};
+        for(int i=0;i<towerSites.Length;i++)
+        {
+            Vector3 p=towerSites[i];
+            SpawnArt(ruinTowerBasePrefab,p,Vector3.one*.9f,0,false);
+            SpawnArt(ruinTowerMidPrefab,p+Vector3.up*2.15f,Vector3.one*.9f,0,false);
+            if(i==0)SpawnArt(ruinTowerTopPrefab,p+Vector3.up*4.2f,Vector3.one*.9f,0,false);
+            else SpawnArt(ruinRocksPrefab,p+Vector3.up*3.3f,Vector3.one*.95f,24,false);
+        }
+        for(int i=0;i<9;i++)
+        {
+            Vector3 p=new Vector3(-5.5f+i*1.35f,.48f,17.4f+Mathf.Sin(i*.8f)*.7f);
+            SpawnArt(i%2==0?ruinRocksPrefab:ruinHalfWallPrefab,p,Vector3.one*Random.Range(.65f,1.05f),Random.Range(0,360),false);
+        }
+        SpawnArt(ruinBridgePrefab,new Vector3(0,.05f,20.2f),new Vector3(1.05f,.9f,1f),0,false);
     }
 
     void SpawnArt(GameObject prefab,Vector3 position,Vector3 scale,float yaw,bool solid)
@@ -381,6 +460,8 @@ public class EchoIslandGame : MonoBehaviour
 
     void Update()
     {
+        if(water)water.mainTextureOffset=new Vector2(Time.time*.012f,Time.time*.026f);
+        if(waterfallMat)waterfallMat.mainTextureOffset=new Vector2(0,Time.time*.18f);
         if(pulseCooldown>0)pulseCooldown-=Time.deltaTime;
         if(pulseTime>0)pulseTime-=Time.deltaTime;
         if(Input.GetKeyDown(KeyCode.Escape)&&started&&!completed)TogglePause();
