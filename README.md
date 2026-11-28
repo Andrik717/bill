@@ -39,7 +39,7 @@ The Windows executable is not committed to Git because it is generated output an
 
 ## Art and licensing
 
-The current vertical slice uses procedural geometry and materials created in the project; no third-party art or audio is bundled. This avoids unverified asset redistribution. If external assets are added later, use only assets whose individual licenses have been checked. Official license references:
+The island now combines original procedural ruins and gameplay props with seven imported Kenney Nature Kit 3D models (oak, palm and pine trees, detailed bush, rock, grass and flower). The source models are CC0 1.0 and their source/license are recorded in `Assets/Art/Nature/LICENSE.md`. The project uses Unity glTFast to import GLB models directly in the Editor. Procedural surface textures, fog, sky atmosphere, soft shadows and anti-aliasing are configured by the game. Official license references:
 - [Poly Haven — CC0 asset license](https://polyhaven.com/license)
 - [Kenney — game asset license FAQ](https://kenney.nl/support)
 
@@ -65,4 +65,4 @@ The current vertical slice uses procedural geometry and materials created in the
 
 ## Current limitations
 
-This is a playable prototype / vertical slice, not a finished commercial release. It currently has one compact island level, procedural stylized geometry, no voice acting, no voice acting, and no prebuilt .exe. The scene and Windows build are generated locally by Unity.
+This is a playable prototype / vertical slice, not a finished commercial release. It currently has one compact island level, stylized environment with imported CC0 nature assets, no voice acting, no voice acting, and no prebuilt .exe. The scene and Windows build are generated locally by Unity.
