@@ -19,7 +19,7 @@ This is an original game concept and implementation. It does not use the charact
 - E collects memory fragments and activates the ancient shrines you are looking at.
 - Restore three shrines to unlock the final gate.
 - Find up to seven memory fragments to discover the island's story.
-- Pause with Esc. Progress is kept for the current play session.
+- Pause with Esc. Shrine and memory progress is saved locally.
 
 ## Open the project
 
@@ -58,11 +58,11 @@ The current vertical slice uses procedural geometry and materials created in the
 ## Project layout
 
 - Assets/Scripts/EchoIslandGame.cs — world generation, game loop, interactions, HUD, player controller, shrines, memory fragments, hidden bridge.
-- Assets/Editor/BillProjectSetup.cs — scene generation and Windows build command.
+- Assets/Editor/EchoIslandProjectSetup.cs — scene generation and Windows build command.
 - Assets/Scenes/ — generated playable scene.
 - Packages/manifest.json — Unity package manifest.
 - ProjectSettings/ProjectVersion.txt — Unity editor version.
 
 ## Current limitations
 
-This is a playable prototype / vertical slice, not a finished commercial release. It currently has one compact island level, procedural stylized geometry, no voice acting, no save system, and no prebuilt .exe. The scene and Windows build are generated locally by Unity.
+This is a playable prototype / vertical slice, not a finished commercial release. It currently has one compact island level, procedural stylized geometry, no voice acting, no voice acting, and no prebuilt .exe. The scene and Windows build are generated locally by Unity.
