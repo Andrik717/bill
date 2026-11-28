@@ -7,6 +7,8 @@ public class EchoIslandGame : MonoBehaviour
     public static EchoIslandGame Instance;
     public Transform player;
     public Camera viewCamera;
+    [Header("Imported CC0 nature assets")]
+    public GameObject oakTreePrefab, palmTreePrefab, pineTreePrefab, bushPrefab, rockPrefab, grassPrefab, flowerPrefab;
     public int shrinesLit;
     public int memoriesFound;
     public bool started;
@@ -126,11 +128,25 @@ public class EchoIslandGame : MonoBehaviour
                 Primitive("Old standing stone",PrimitiveType.Cube,p+Vector3.up*.9f,new Vector3(.55f,1.8f,.42f),darkStone).transform.rotation=Quaternion.Euler(0,Random.Range(0,360),Random.Range(-8,8));
             }
         }
-        for(int i=0;i<28;i++)
+        // Layered tree line, shrubs and ground cover using imported CC0 models.
+        for(int i=0;i<13;i++)
         {
-            Vector3 p=new Vector3(Random.Range(-14f,14f),.5f,Random.Range(-9f,19f));
-            if(new Vector2(p.x,p.z-5).magnitude>14f) continue;
+            float a=i*Mathf.PI*2f/13f;
+            Vector3 p=new Vector3(Mathf.Cos(a)*11.7f,.55f,5f+Mathf.Sin(a)*11.7f);
+            GameObject tree=(i%3==0)?palmTreePrefab:(i%3==1?oakTreePrefab:pineTreePrefab);
+            SpawnArt(tree,p,Vector3.one*Random.Range(2.4f,3.2f),Random.Range(0,360),true);
+        }
+        for(int i=0;i<48;i++)
+        {
+            Vector3 p=new Vector3(Random.Range(-14f,14f),.48f,Random.Range(-10f,20f));
+            if(new Vector2(p.x,p.z-5).magnitude>14.2f) continue;
             MakePlant(p);
+        }
+        for(int i=0;i<18;i++)
+        {
+            float a=i*Mathf.PI*2f/18f;
+            Vector3 p=new Vector3(Mathf.Cos(a)*15.2f,.15f,5f+Mathf.Sin(a)*15.2f);
+            SpawnArt(rockPrefab,p,Vector3.one*Random.Range(1.0f,1.8f),Random.Range(0,360),false);
         }
 
         // Three shrines, each with a distinct silhouette.
@@ -206,15 +222,29 @@ public class EchoIslandGame : MonoBehaviour
         Application.targetFrameRate=120;
     }
 
+    void SpawnArt(GameObject prefab,Vector3 position,Vector3 scale,float yaw,bool solid)
+    {
+        if(!prefab)return;
+        GameObject instance=Instantiate(prefab,position,Quaternion.Euler(0,yaw,0));
+        instance.name=prefab.name+" (Island)";
+        instance.transform.localScale=scale;
+        if(solid)
+        {
+            CapsuleCollider capsule=instance.GetComponent<CapsuleCollider>();
+            if(!capsule)capsule=instance.AddComponent<CapsuleCollider>();
+            capsule.center=new Vector3(0,.65f,0);
+            capsule.radius=.28f;
+            capsule.height=1.5f;
+        }
+    }
+
     void MakePlant(Vector3 p)
     {
-        GameObject stem=Primitive("Island reed",PrimitiveType.Cylinder,p+Vector3.up*.48f,new Vector3(.09f,.55f,.09f),wood);
-        stem.transform.rotation=Quaternion.Euler(Random.Range(-12,12),Random.Range(0,360),Random.Range(-12,12));
-        for(int j=0;j<3;j++)
-        {
-            GameObject l=Primitive("Jade leaf",PrimitiveType.Sphere,p+Vector3.up*Random.Range(.55f,1.05f),new Vector3(.18f,.58f,.08f),leaf);
-            l.transform.rotation=Quaternion.Euler(Random.Range(-40,40),Random.Range(0,360),Random.Range(-40,40));
-        }
+        float choice=Random.value;
+        if(choice<.23f)SpawnArt(bushPrefab,p,Vector3.one*Random.Range(1.0f,1.7f),Random.Range(0,360),false);
+        else if(choice<.40f)SpawnArt(flowerPrefab,p,Vector3.one*Random.Range(.7f,1.15f),Random.Range(0,360),false);
+        else if(choice<.68f)SpawnArt(grassPrefab,p,Vector3.one*Random.Range(.75f,1.25f),Random.Range(0,360),false);
+        else SpawnArt(rockPrefab,p,Vector3.one*Random.Range(.35f,.8f),Random.Range(0,360),false);
     }
 
     void AddShrine(string label,Vector3 p,Color color)
