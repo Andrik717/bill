@@ -53,6 +53,25 @@ public class EchoIslandGame : MonoBehaviour
         return m;
     }
 
+    Texture2D MakeNoiseTexture(Color dark,Color light,int resolution,float scale)
+    {
+        Texture2D tex=new Texture2D(resolution,resolution,TextureFormat.RGB24,true);
+        tex.name="Procedural natural surface";
+        tex.wrapMode=TextureWrapMode.Repeat;
+        tex.filterMode=FilterMode.Bilinear;
+        for(int y=0;y<resolution;y++)
+        for(int x=0;x<resolution;x++)
+        {
+            float u=(float)x/resolution,v=(float)y/resolution;
+            float n=Mathf.PerlinNoise(u*scale,v*scale)*.58f+
+                    Mathf.PerlinNoise(u*scale*3.7f+17f,v*scale*3.7f+9f)*.27f+
+                    Mathf.PerlinNoise(u*scale*13f+3f,v*scale*13f+29f)*.15f;
+            tex.SetPixel(x,y,Color.Lerp(dark,light,n));
+        }
+        tex.Apply(true,true);
+        return tex;
+    }
+
     GameObject Primitive(string name, PrimitiveType type, Vector3 pos, Vector3 scale, Material mat, Transform parent=null)
     {
         GameObject g = GameObject.CreatePrimitive(type);
@@ -77,6 +96,10 @@ public class EchoIslandGame : MonoBehaviour
         leaf = MakeMat("Jade foliage", new Color(.10f,.39f,.27f));
         crystal = MakeMat("Memory crystal", new Color(.55f,.83f,1f), .25f, .9f, true);
         glow = MakeMat("Warm beacon light", new Color(1f,.62f,.22f), .1f, .8f, true);
+        grass.mainTexture = MakeNoiseTexture(new Color(.12f,.25f,.13f),new Color(.38f,.48f,.22f),512,7f);
+        stone.mainTexture = MakeNoiseTexture(new Color(.13f,.19f,.23f),new Color(.38f,.43f,.44f),512,11f);
+        darkStone.mainTexture = MakeNoiseTexture(new Color(.035f,.055f,.075f),new Color(.19f,.23f,.25f),512,9f);
+        water.mainTexture = MakeNoiseTexture(new Color(.015f,.12f,.17f),new Color(.06f,.34f,.39f),512,4f);
 
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
         RenderSettings.ambientSkyColor = new Color(.28f,.38f,.52f);
@@ -84,7 +107,19 @@ public class EchoIslandGame : MonoBehaviour
         RenderSettings.ambientGroundColor = new Color(.07f,.09f,.12f);
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(.10f,.19f,.25f);
-        RenderSettings.fogDensity = .009f;
+        RenderSettings.fogDensity = .0065f;
+        RenderSettings.ambientIntensity = 1.15f;
+        RenderSettings.reflectionIntensity = .8f;
+        QualitySettings.antiAliasing = 4;
+        QualitySettings.shadows = ShadowQuality.All;
+        QualitySettings.shadowResolution = ShadowResolution.High;
+        QualitySettings.shadowDistance = 85f;
+        Material sky = new Material(Shader.Find("Skybox/Procedural"));
+        sky.SetColor("_SkyTint",new Color(.45f,.62f,.72f));
+        sky.SetColor("_GroundColor",new Color(.17f,.22f,.24f));
+        sky.SetFloat("_AtmosphereThickness",1.25f);
+        sky.SetFloat("_Exposure",1.15f);
+        RenderSettings.skybox=sky;
         Camera.main?.gameObject.SetActive(false);
 
         // A floating island surrounded by a deep, reflective-looking ocean.
@@ -199,8 +234,10 @@ public class EchoIslandGame : MonoBehaviour
 
         GameObject sun=new GameObject("Soft island sun");
         keyLight=sun.AddComponent<Light>();
-        keyLight.type=LightType.Directional;keyLight.intensity=1.15f;keyLight.color=new Color(1f,.82f,.66f);
+        keyLight.type=LightType.Directional;keyLight.intensity=1.35f;keyLight.color=new Color(1f,.82f,.68f);
+        keyLight.shadows=LightShadows.Soft;keyLight.shadowStrength=.82f;
         sun.transform.rotation=Quaternion.Euler(38,-28,0);
+        RenderSettings.sun=keyLight;
 
         // First-person explorer.
         GameObject pObj=new GameObject("Explorer");
