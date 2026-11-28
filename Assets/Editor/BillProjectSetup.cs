@@ -9,6 +9,7 @@ public static class BillProjectSetup
     [MenuItem("BILL/Generate / Repair Scene")]
     public static void Generate()
     {
+        PlayerSettings.activeInputHandler = ActiveInputHandler.Both;
         if(!Directory.Exists("Assets/Scenes"))Directory.CreateDirectory("Assets/Scenes");
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         var root=new GameObject("BILL Game Systems");
