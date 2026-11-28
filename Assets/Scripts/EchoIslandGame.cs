@@ -27,6 +27,7 @@ public class EchoIslandGame : MonoBehaviour
     void Awake()
     {
         Instance = this;
+        memoriesFound = PlayerPrefs.GetInt("EchoIsland_Memories", 0);
         BuildWorld();
         Time.timeScale = 1f;
         Cursor.lockState = CursorLockMode.None;
@@ -225,8 +226,12 @@ public class EchoIslandGame : MonoBehaviour
         Primitive("Rune obelisk",PrimitiveType.Cube,p+Vector3.up*1.75f,new Vector3(.55f,1.9f,.55f),stone,root.transform).transform.rotation=Quaternion.Euler(0,45,0);
         GameObject orb=Primitive("Dormant heart",PrimitiveType.Sphere,p+Vector3.up*2.2f,new Vector3(.55f,.75f,.55f),darkStone,root.transform);
         EchoShrine shrine=root.AddComponent<EchoShrine>();
-        shrine.displayName=label;shrine.orb=orb.GetComponent<Renderer>();shrine.litMaterial=MakeMat(label+" light",color,.2f,.8f,true);
+        shrine.displayName=label;shrine.index=shrines.Count;shrine.orb=orb.GetComponent<Renderer>();shrine.litMaterial=MakeMat(label+" light",color,.2f,.8f,true);
         shrine.pointLight=AddPointLight(orb.transform,color,.1f,7);
+        if(PlayerPrefs.GetInt("EchoIsland_Shrine_"+shrine.index,0)==1)
+        {
+            shrine.activated=true;shrine.orb.material=shrine.litMaterial;shrine.pointLight.intensity=4.5f;shrine.pointLight.range=13f;shrinesLit++;
+        }
         shrines.Add(shrine);
     }
 
@@ -404,6 +409,7 @@ public class EchoPlayerController : MonoBehaviour
 public class EchoShrine : MonoBehaviour
 {
     public string displayName;
+    public int index;
     public Renderer orb;
     public Material litMaterial;
     public Light pointLight;
@@ -419,6 +425,7 @@ public class EchoShrine : MonoBehaviour
         activated=true;
         if(orb)orb.material=litMaterial;
         if(pointLight){pointLight.intensity=4.5f;pointLight.range=13f;}
+        PlayerPrefs.SetInt("EchoIsland_Shrine_"+index,1);PlayerPrefs.Save();
         EchoIslandGame.Instance.ShrineActivated(this);
     }
 }
@@ -428,7 +435,7 @@ public class MemoryShard : MonoBehaviour
     public int index;
     public bool found;
     Renderer rend; Collider col; float baseY; float phase; float pulseUntil;
-    void Start(){rend=GetComponent<Renderer>();col=GetComponent<Collider>();baseY=transform.position.y;phase=index*.8f;}
+    void Start(){rend=GetComponent<Renderer>();col=GetComponent<Collider>();baseY=transform.position.y;phase=index*.8f;if(PlayerPrefs.GetInt("EchoIsland_Memory_"+index,0)==1){found=true;Destroy(gameObject);}}
     void Update()
     {
         if(found)return;
@@ -440,6 +447,7 @@ public class MemoryShard : MonoBehaviour
     public void Collect()
     {
         if(found)return;found=true;
+        PlayerPrefs.SetInt("EchoIsland_Memory_"+index,1);PlayerPrefs.SetInt("EchoIsland_Memories",EchoIslandGame.Instance.memoriesFound+1);PlayerPrefs.Save();
         EchoIslandGame.Instance.MemoryCollected(this);
         Destroy(gameObject);
     }
