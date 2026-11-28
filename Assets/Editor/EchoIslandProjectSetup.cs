@@ -15,7 +15,14 @@ public static class EchoIslandProjectSetup
         if (!Directory.Exists("Assets/Scenes")) Directory.CreateDirectory("Assets/Scenes");
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         GameObject systems = new GameObject("ECHO ISLAND - Game Systems");
-        systems.AddComponent<EchoIslandGame>();
+        EchoIslandGame game = systems.AddComponent<EchoIslandGame>();
+        game.oakTreePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Nature/tree-oak.glb");
+        game.palmTreePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Nature/tree-palm.glb");
+        game.pineTreePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Nature/tree-pine.glb");
+        game.bushPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Nature/bush.glb");
+        game.rockPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Nature/stone-large.glb");
+        game.grassPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Nature/grass-large.glb");
+        game.flowerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Nature/flower-purple.glb");
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         PlayerSettings.productName = "Echo Island";
