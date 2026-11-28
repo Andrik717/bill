@@ -411,6 +411,11 @@ public class EchoShrine : MonoBehaviour
     public void Activate()
     {
         if(activated)return;
+        if(EchoIslandGame.Instance.pulseTime<=0f)
+        {
+            EchoIslandGame.Instance.SetNotice("Источник не слышит тебя. Сначала нажми Q — ЭХО.",2.8f);
+            return;
+        }
         activated=true;
         if(orb)orb.material=litMaterial;
         if(pointLight){pointLight.intensity=4.5f;pointLight.range=13f;}
