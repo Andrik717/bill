@@ -171,6 +171,7 @@ public class EchoIslandGame : MonoBehaviour
             }
         }
         BuildRuins();
+        BuildVisualUpgrade();
 
         // Layered tree line, shrubs and ground cover using imported CC0 models.
         for(int i=0;i<13;i++)
@@ -268,6 +269,93 @@ public class EchoIslandGame : MonoBehaviour
         Application.targetFrameRate=120;
     }
 
+
+
+    // Additional scenic dressing: layered tropical vegetation, temple details,
+    // waterfall basins and warm/cool lighting accents. Uses built-in primitives only.
+    void BuildVisualUpgrade()
+    {
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = new Color(.31f,.48f,.52f);
+        RenderSettings.fogDensity = .0032f;
+        RenderSettings.ambientIntensity = 1.25f;
+        RenderSettings.reflectionIntensity = 1.05f;
+        water.color = new Color(.025f,.23f,.29f);
+        water.SetFloat("_Glossiness",.94f);
+        water.SetFloat("_Metallic",.28f);
+
+        // A richer tropical tree line behind the central ruins.
+        for(int i=0;i<11;i++)
+        {
+            float a=(i+.35f)*Mathf.PI*2f/11f;
+            Vector3 p=new Vector3(Mathf.Cos(a)*13.8f,.55f,5f+Mathf.Sin(a)*13.8f);
+            float s=Random.Range(2.8f,3.8f);
+            SpawnArt(palmTreePrefab,p,Vector3.one*s,Random.Range(0,360),true);
+        }
+
+        // Dense low foliage in irregular natural groups, leaving the central path open.
+        for(int i=0;i<72;i++)
+        {
+            float a=Random.Range(0f,Mathf.PI*2f);
+            float radius=Random.Range(7.5f,15.2f);
+            Vector3 p=new Vector3(Mathf.Cos(a)*radius,.48f,5f+Mathf.Sin(a)*radius);
+            if(Mathf.Abs(p.x)<4.2f && p.z<14f) continue;
+            MakePlant(p);
+        }
+
+        // Weathered temple arch fragments around the three shrines.
+        for(int shrine=0;shrine<3;shrine++)
+        {
+            Vector3 center=shrine==0?new Vector3(-8,.55f,8):
+                           shrine==1?new Vector3(8,.55f,8):new Vector3(0,.55f,16);
+            for(int side=-1;side<=1;side+=2)
+            {
+                Vector3 p=center+new Vector3(side*1.65f,1.35f,0);
+                Primitive("Temple arch support",PrimitiveType.Cube,p,new Vector3(.32f,2.1f,.42f),stone);
+                Primitive("Carved arch capital",PrimitiveType.Cube,p+Vector3.up*1.05f,new Vector3(.58f,.22f,.62f),gold);
+            }
+            Primitive("Broken temple lintel",PrimitiveType.Cube,center+Vector3.up*2.48f,
+                new Vector3(3.55f,.28f,.48f),stone);
+        }
+
+        // Mossy boulder clusters soften the hard edge of the floating island.
+        for(int i=0;i<22;i++)
+        {
+            float a=i*Mathf.PI*2f/22f+Random.Range(-.08f,.08f);
+            Vector3 p=new Vector3(Mathf.Cos(a)*16.4f,Random.Range(-.1f,.5f),5f+Mathf.Sin(a)*16.4f);
+            GameObject b=Primitive("Moss-covered rim boulder",PrimitiveType.Sphere,p,
+                new Vector3(Random.Range(1.0f,2.1f),Random.Range(.55f,1.2f),Random.Range(1.0f,2.0f)),stone);
+            b.transform.rotation=Quaternion.Euler(Random.Range(-12,12),Random.Range(0,360),Random.Range(-12,12));
+        }
+
+        // Quiet pools at the foot of the falls catch the light from the island.
+        for(int i=0;i<4;i++)
+        {
+            float a=i*Mathf.PI*.5f+.25f;
+            Vector3 p=new Vector3(Mathf.Cos(a)*17.2f,-11.72f,5f+Mathf.Sin(a)*17.2f);
+            Primitive("Waterfall plunge pool",PrimitiveType.Cylinder,p,
+                new Vector3(4.4f,.08f,3.1f),water);
+            AddPointLight(new GameObject("Pool turquoise bounce").transform,new Color(.12f,.62f,.8f),.35f,5f);
+        }
+
+        // Small emissive wayfinding stones add scale and a subtle magical atmosphere.
+        for(int i=0;i<14;i++)
+        {
+            float a=i*Mathf.PI*2f/14f;
+            Vector3 p=new Vector3(Mathf.Cos(a)*9.1f,.62f,5f+Mathf.Sin(a)*9.1f);
+            GameObject rune=Primitive("Ancient path rune",PrimitiveType.Sphere,p,
+                new Vector3(.12f,.045f,.12f),cyan);
+            AddPointLight(rune.transform,new Color(.08f,.62f,.9f),.22f,2.4f);
+        }
+
+        // Softer camera response and longer view distance for the open island vista.
+        if(viewCamera)
+        {
+            viewCamera.farClipPlane=260f;
+            viewCamera.nearClipPlane=.08f;
+            viewCamera.allowHDR=true;
+        }
+    }
 
     Material MakeWaterfallMaterial()
     {
