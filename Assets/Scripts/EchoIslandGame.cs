@@ -1,0 +1,461 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class EchoIslandGame : MonoBehaviour
+{
+    public static EchoIslandGame Instance;
+    public Transform player;
+    public Camera viewCamera;
+    public int shrinesLit;
+    public int memoriesFound;
+    public bool started;
+    public bool completed;
+    public bool paused;
+    public float pulseCooldown;
+    public float pulseTime;
+    public string notice = "Найди три древних источника света.";
+    float noticeUntil;
+    GUIStyle titleStyle, hudStyle, smallStyle, buttonStyle;
+    readonly List<EchoBridge> bridges = new List<EchoBridge>();
+    readonly List<MemoryShard> shards = new List<MemoryShard>();
+    readonly List<EchoShrine> shrines = new List<EchoShrine>();
+    Transform portal;
+    Material stone, darkStone, grass, gold, cyan, water, wood, leaf, crystal, glow;
+    Light keyLight;
+
+    void Awake()
+    {
+        Instance = this;
+        BuildWorld();
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    Material MakeMat(string name, Color color, float metallic=0f, float smooth=.35f, bool emission=false)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        Material m = new Material(shader);
+        m.name = name;
+        m.color = color;
+        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
+        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+        if (emission && m.HasProperty("_EmissionColor"))
+        {
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", color * 2.2f);
+        }
+        return m;
+    }
+
+    GameObject Primitive(string name, PrimitiveType type, Vector3 pos, Vector3 scale, Material mat, Transform parent=null)
+    {
+        GameObject g = GameObject.CreatePrimitive(type);
+        g.name = name;
+        g.transform.position = pos;
+        g.transform.localScale = scale;
+        if (parent) g.transform.SetParent(parent, true);
+        Renderer r = g.GetComponent<Renderer>();
+        if (r && mat) r.sharedMaterial = mat;
+        return g;
+    }
+
+    void BuildWorld()
+    {
+        stone = MakeMat("Weathered blue stone", new Color(.22f,.29f,.34f), .22f);
+        darkStone = MakeMat("Deep basalt", new Color(.075f,.105f,.14f), .35f);
+        grass = MakeMat("Island moss", new Color(.19f,.34f,.23f));
+        gold = MakeMat("Old brass", new Color(.62f,.39f,.16f), .72f, .65f);
+        cyan = MakeMat("Luminous turquoise", new Color(.12f,.85f,.95f), .25f, .8f, true);
+        water = MakeMat("Abyss water", new Color(.025f,.17f,.24f), .35f, .8f);
+        wood = MakeMat("Driftwood", new Color(.25f,.16f,.12f));
+        leaf = MakeMat("Jade foliage", new Color(.10f,.39f,.27f));
+        crystal = MakeMat("Memory crystal", new Color(.55f,.83f,1f), .25f, .9f, true);
+        glow = MakeMat("Warm beacon light", new Color(1f,.62f,.22f), .1f, .8f, true);
+
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(.28f,.38f,.52f);
+        RenderSettings.ambientEquatorColor = new Color(.19f,.25f,.28f);
+        RenderSettings.ambientGroundColor = new Color(.07f,.09f,.12f);
+        RenderSettings.fog = true;
+        RenderSettings.fogColor = new Color(.10f,.19f,.25f);
+        RenderSettings.fogDensity = .009f;
+        Camera.main?.gameObject.SetActive(false);
+
+        // A floating island surrounded by a deep, reflective-looking ocean.
+        Primitive("Endless sea", PrimitiveType.Plane, new Vector3(0,-12,4), new Vector3(120,1,120), water);
+        Primitive("Floating island foundation", PrimitiveType.Sphere, new Vector3(0,-2.2f,5), new Vector3(39,7,43), darkStone);
+        Primitive("Island upper shelf", PrimitiveType.Cylinder, new Vector3(0,-.05f,5), new Vector3(17.5f,.8f,18.5f), grass);
+        Primitive("Mossy clearing", PrimitiveType.Cylinder, new Vector3(0,.27f,5), new Vector3(16.7f,.12f,17.7f), grass);
+
+        // Broken rock teeth around the island rim.
+        Random.InitState(4127);
+        for (int i=0;i<34;i++)
+        {
+            float a=i*Mathf.PI*2/34f;
+            float radius=Random.Range(15f,19f);
+            Vector3 p=new Vector3(Mathf.Cos(a)*radius,Random.Range(-2.2f,-.2f),5+Mathf.Sin(a)*radius);
+            GameObject rock=Primitive("Basalt island shard",PrimitiveType.Sphere,p,new Vector3(Random.Range(1.1f,2.7f),Random.Range(2f,5f),Random.Range(1.2f,2.8f)),darkStone);
+            rock.transform.rotation=Quaternion.Euler(Random.Range(-20,20),Random.Range(0,360),Random.Range(-20,20));
+        }
+
+        // Ancient circular path and broken stepping stones.
+        for(int i=0;i<18;i++)
+        {
+            float a=i*Mathf.PI*2/18f;
+            Vector3 p=new Vector3(Mathf.Cos(a)*10.2f,.43f,5+Mathf.Sin(a)*10.2f);
+            GameObject slab=Primitive("Ancient path slab",PrimitiveType.Cube,p,new Vector3(2.2f,.38f,1.45f),stone);
+            slab.transform.rotation=Quaternion.Euler(0,-a*Mathf.Rad2Deg,0);
+        }
+
+        // Ruined pillars, arches and vegetation.
+        for(int i=0;i<12;i++)
+        {
+            float a=i*Mathf.PI*2/12f;
+            Vector3 p=new Vector3(Mathf.Cos(a)*13.2f,.8f,5+Mathf.Sin(a)*13.2f);
+            if(i%2==0)
+            {
+                Primitive("Ruined column",PrimitiveType.Cylinder,p+Vector3.up*1.1f,new Vector3(.65f,1.5f,.65f),stone);
+                Primitive("Column capital",PrimitiveType.Cube,p+Vector3.up*2.7f,new Vector3(1.25f,.35f,1.25f),gold);
+            }
+            else
+            {
+                Primitive("Old standing stone",PrimitiveType.Cube,p+Vector3.up*.9f,new Vector3(.55f,1.8f,.42f),darkStone).transform.rotation=Quaternion.Euler(0,Random.Range(0,360),Random.Range(-8,8));
+            }
+        }
+        for(int i=0;i<28;i++)
+        {
+            Vector3 p=new Vector3(Random.Range(-14f,14f),.5f,Random.Range(-9f,19f));
+            if(new Vector2(p.x,p.z-5).magnitude>14f) continue;
+            MakePlant(p);
+        }
+
+        // Three shrines, each with a distinct silhouette.
+        AddShrine("Источник Рассвета",new Vector3(-8,.55f,8),new Color(1f,.55f,.2f));
+        AddShrine("Источник Прилива",new Vector3(8,.55f,8),new Color(.12f,.75f,1f));
+        AddShrine("Источник Тишины",new Vector3(0,.55f,16),new Color(.72f,.42f,1f));
+
+        // Memory fragments tell the story and reward exploration.
+        Vector3[] memoryPositions={
+            new Vector3(-5,1.5f,1),new Vector3(5,1.4f,1),new Vector3(-12,1.3f,7),
+            new Vector3(12,1.3f,7),new Vector3(0,2.2f,12),new Vector3(-3,1.7f,17),
+            new Vector3(4,1.8f,19)
+        };
+        for(int i=0;i<memoryPositions.Length;i++)
+        {
+            GameObject s=Primitive("Echo memory "+(i+1),PrimitiveType.Octahedron,memoryPositions[i],Vector3.one*.58f,crystal);
+            s.AddComponent<MemoryShard>().index=i+1;
+            AddPointLight(s.transform,new Color(.2f,.8f,1f),2.1f,5f);
+            shards.Add(s.GetComponent<MemoryShard>());
+        }
+
+        // Hidden bridge links the outer ruins. A sonar pulse reveals and solidifies it.
+        for(int i=0;i<7;i++)
+        {
+            Vector3 p=new Vector3(-3.9f+i*1.3f,.45f,21.2f);
+            GameObject b=Primitive("Veiled bridge stone",PrimitiveType.Cube,p,new Vector3(1.18f,.35f,1.8f),cyan);
+            EchoBridge bridge=b.AddComponent<EchoBridge>();
+            bridge.rendererRef=b.GetComponent<Renderer>();
+            bridge.colliderRef=b.GetComponent<Collider>();
+            bridges.Add(bridge);
+        }
+
+        // The exit gate waits beyond the three restored sources.
+        portal=new GameObject("The remembered gate").transform;
+        portal.position=new Vector3(0,1.1f,24f);
+        Primitive("Gate left monolith",PrimitiveType.Cube,new Vector3(-1.5f,2.2f,24),new Vector3(.5f,4.4f,.7f),stone,portal);
+        Primitive("Gate right monolith",PrimitiveType.Cube,new Vector3(1.5f,2.2f,24),new Vector3(.5f,4.4f,.7f),stone,portal);
+        Primitive("Gate crown",PrimitiveType.Cube,new Vector3(0,4.3f,24),new Vector3(3.5f,.5f,.7f),gold,portal);
+        GameObject gateCore=Primitive("Gate core",PrimitiveType.Sphere,new Vector3(0,2.3f,24),new Vector3(1.3f,1.8f,.35f),cyan,portal);
+        AddPointLight(gateCore.transform,new Color(.1f,.8f,1f),2.5f,7);
+        portal.gameObject.AddComponent<GateTrigger>();
+
+        // Distant floating rocks and soft atmosphere.
+        for(int i=0;i<15;i++)
+        {
+            float a=i*2.4f;
+            Vector3 p=new Vector3(Mathf.Cos(a)*Random.Range(24f,42f),Random.Range(-5f,8f),Mathf.Sin(a)*35f+4);
+            Primitive("Distant floating stone",PrimitiveType.Sphere,p,new Vector3(Random.Range(1f,3f),Random.Range(1f,2.5f),Random.Range(1f,3f)),darkStone);
+        }
+
+        GameObject sun=new GameObject("Soft island sun");
+        keyLight=sun.AddComponent<Light>();
+        keyLight.type=LightType.Directional;keyLight.intensity=1.15f;keyLight.color=new Color(1f,.82f,.66f);
+        sun.transform.rotation=Quaternion.Euler(38,-28,0);
+
+        // First-person explorer.
+        GameObject pObj=new GameObject("Explorer");
+        pObj.transform.position=new Vector3(0,1.2f,-7f);
+        CharacterController cc=pObj.AddComponent<CharacterController>();
+        cc.height=1.8f;cc.radius=.34f;cc.center=new Vector3(0,0,0);
+        player=pObj.transform;
+        GameObject camObj=new GameObject("First Person Camera");
+        camObj.tag="MainCamera";
+        viewCamera=camObj.AddComponent<Camera>();
+        viewCamera.fieldOfView=76;
+        camObj.transform.SetParent(player);
+        camObj.transform.localPosition=new Vector3(0,.58f,0);
+        pObj.AddComponent<EchoPlayerController>();
+        GameObject lamp=new GameObject("Hand lantern").AddComponent<Light>();
+        lamp.type=LightType.Point;lamp.color=new Color(.35f,.8f,1f);lamp.intensity=1.1f;lamp.range=7;
+        lamp.transform.SetParent(camObj.transform);lamp.transform.localPosition=new Vector3(.25f,-.25f,.35f);
+        AudioListener listener=camObj.AddComponent<AudioListener>();
+        Application.targetFrameRate=120;
+    }
+
+    void MakePlant(Vector3 p)
+    {
+        GameObject stem=Primitive("Island reed",PrimitiveType.Cylinder,p+Vector3.up*.48f,new Vector3(.09f,.55f,.09f),wood);
+        stem.transform.rotation=Quaternion.Euler(Random.Range(-12,12),Random.Range(0,360),Random.Range(-12,12));
+        for(int j=0;j<3;j++)
+        {
+            GameObject l=Primitive("Jade leaf",PrimitiveType.Sphere,p+Vector3.up*Random.Range(.55f,1.05f),new Vector3(.18f,.58f,.08f),leaf);
+            l.transform.rotation=Quaternion.Euler(Random.Range(-40,40),Random.Range(0,360),Random.Range(-40,40));
+        }
+    }
+
+    void AddShrine(string label,Vector3 p,Color color)
+    {
+        GameObject root=new GameObject(label);
+        root.transform.position=p;
+        Primitive("Shrine plinth",PrimitiveType.Cylinder,p+Vector3.up*.35f,new Vector3(2.1f,.7f,2.1f),darkStone,root.transform);
+        Primitive("Brass ring",PrimitiveType.Cylinder,p+Vector3.up*.76f,new Vector3(1.65f,.16f,1.65f),gold,root.transform);
+        Primitive("Rune obelisk",PrimitiveType.Cube,p+Vector3.up*1.75f,new Vector3(.55f,1.9f,.55f),stone,root.transform).transform.rotation=Quaternion.Euler(0,45,0);
+        GameObject orb=Primitive("Dormant heart",PrimitiveType.Sphere,p+Vector3.up*2.2f,new Vector3(.55f,.75f,.55f),darkStone,root.transform);
+        EchoShrine shrine=root.AddComponent<EchoShrine>();
+        shrine.displayName=label;shrine.orb=orb.GetComponent<Renderer>();shrine.litMaterial=MakeMat(label+" light",color,.2f,.8f,true);
+        shrine.pointLight=AddPointLight(orb.transform,color,.1f,7);
+        shrines.Add(shrine);
+    }
+
+    Light AddPointLight(Transform parent,Color color,float intensity,float range)
+    {
+        GameObject g=new GameObject("Glow");
+        g.transform.SetParent(parent);g.transform.localPosition=Vector3.zero;
+        Light l=g.AddComponent<Light>();l.type=LightType.Point;l.color=color;l.intensity=intensity;l.range=range;
+        return l;
+    }
+
+    public void Begin()
+    {
+        started=true;paused=false;Time.timeScale=1;
+        Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;
+        SetNotice("Остров помнит. Найди три источника и верни им свет.",5);
+    }
+
+    public void TogglePause()
+    {
+        if(!started||completed)return;
+        paused=!paused;Time.timeScale=paused?0:1;
+        Cursor.lockState=paused?CursorLockMode.None:CursorLockMode.Locked;
+        Cursor.visible=paused;
+    }
+
+    public void Pulse()
+    {
+        if(!started||paused||pulseCooldown>0)return;
+        pulseTime=7f;pulseCooldown=4.5f;
+        foreach(EchoBridge b in bridges)b.Reveal(7f);
+        foreach(MemoryShard s in shards)if(s&&!s.found)s.ShowPulse(7f);
+        SetNotice("ЭХО: скрытые формы проявились.",2.2f);
+    }
+
+    public void Interact()
+    {
+        if(!started||paused||completed)return;
+        Ray ray=viewCamera.ViewportPointToRay(new Vector3(.5f,.5f,0));
+        if(Physics.Raycast(ray,out RaycastHit hit,4.2f))
+        {
+            MemoryShard shard=hit.collider.GetComponent<MemoryShard>();
+            if(shard&&!shard.found){shard.Collect();return;}
+            EchoShrine shrine=hit.collider.GetComponentInParent<EchoShrine>();
+            if(shrine&&!shrine.activated){shrine.Activate();return;}
+        }
+        SetNotice("Подойди ближе и посмотри на объект.",1.8f);
+    }
+
+    public void ShrineActivated(EchoShrine shrine)
+    {
+        shrinesLit++;
+        SetNotice(shrine.displayName+" пробуждён. Источники: "+shrinesLit+"/3",3.5f);
+        if(shrinesLit>=3)SetNotice("Все источники горят. Иди к древним воротам на севере.",6);
+    }
+
+    public void MemoryCollected(MemoryShard shard)
+    {
+        memoriesFound++;
+        string[] lines={
+            "Воспоминание: здесь когда-то рос сад, который светился ночью.",
+            "Воспоминание: хранители слушали остров, а не приказывали ему.",
+            "Воспоминание: три источника удерживали остров над морем.",
+            "Воспоминание: однажды голоса исчезли, и свет погас.",
+            "Воспоминание: остров не мёртв — он просто ждёт ответа.",
+            "Воспоминание: каждый найденный голос возвращает часть памяти.",
+            "Воспоминание: последний хранитель оставил ворота открытыми."
+        };
+        SetNotice(lines[Mathf.Clamp(shard.index-1,0,lines.Length-1)],4.5f);
+    }
+
+    public void SetNotice(string text,float duration=2.5f){notice=text;noticeUntil=Time.time+duration;}
+
+    public void Finish()
+    {
+        if(shrinesLit<3){SetNotice("Ворота закрыты. Сначала пробуди все три источника.",3);return;}
+        completed=true;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+        SetNotice("Ты вернул острову память.",999);
+    }
+
+    void Update()
+    {
+        if(pulseCooldown>0)pulseCooldown-=Time.deltaTime;
+        if(pulseTime>0)pulseTime-=Time.deltaTime;
+        if(Input.GetKeyDown(KeyCode.Escape)&&started&&!completed)TogglePause();
+        if(Input.GetKeyDown(KeyCode.Q))Pulse();
+        if(Input.GetKeyDown(KeyCode.E))Interact();
+        if(portal&&player&&shrinesLit>=3&&Vector3.Distance(player.position,portal.position)<2.7f)Finish();
+    }
+
+    void OnGUI()
+    {
+        if(titleStyle==null)
+        {
+            titleStyle=new GUIStyle(GUI.skin.label){fontSize=44,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,normal={textColor=Color.white}};
+            hudStyle=new GUIStyle(GUI.skin.label){fontSize=19,fontStyle=FontStyle.Bold,normal={textColor=Color.white}};
+            smallStyle=new GUIStyle(GUI.skin.label){fontSize=14,normal={textColor=new Color(.78f,.88f,.92f)}};
+            buttonStyle=new GUIStyle(GUI.skin.button){fontSize=18,fontStyle=FontStyle.Bold};
+        }
+        GUI.color=new Color(.025f,.055f,.075f,.82f);
+        GUI.Box(new Rect(18,18,330,104),"");
+        GUI.color=Color.white;
+        GUI.Label(new Rect(36,28,300,32),"ЭХО ОСТРОВА",hudStyle);
+        GUI.Label(new Rect(36,64,300,26),"Источники света: "+shrinesLit+"/3",smallStyle);
+        GUI.Label(new Rect(Screen.width-260,24,240,26),"ПАМЯТЬ: "+memoriesFound+"/7",smallStyle);
+        GUI.Label(new Rect(Screen.width-260,52,240,26),"ЭХО: "+(pulseCooldown<=0?"ГОТОВО":pulseCooldown.ToString("0.0")+" сек"),smallStyle);
+        if(started&&!paused&&!completed)
+        {
+            GUIStyle cross=new GUIStyle(smallStyle){fontSize=24,alignment=TextAnchor.MiddleCenter};
+            GUI.Label(new Rect(Screen.width/2-12,Screen.height/2-16,24,30),"+",cross);
+            GUI.Label(new Rect(24,Screen.height-58,700,28),"WASD — движение   SHIFT — бег   SPACE — прыжок   Q — ЭХО   E — взаимодействие",smallStyle);
+            if(Time.time<noticeUntil)DrawNotice(notice);
+        }
+        if(!started)
+        {
+            DrawOverlay();
+            GUI.Label(new Rect(Screen.width/2-420,Screen.height/2-180,840,80),"ЭХО ОСТРОВА",titleStyle);
+            GUI.Label(new Rect(Screen.width/2-390,Screen.height/2-85,780,60),"Остров потерял свои голоса. Верни свет трём древним источникам.",smallStyle);
+            if(GUI.Button(new Rect(Screen.width/2-125,Screen.height/2+15,250,58),"НАЧАТЬ ПУТЕШЕСТВИЕ",buttonStyle))Begin();
+            GUI.Label(new Rect(Screen.width/2-260,Screen.height/2+95,520,30),"Исследуй руины. Слушай эхо. Найди путь.",smallStyle);
+        }
+        if(paused)
+        {
+            DrawOverlay();
+            GUI.Label(new Rect(Screen.width/2-180,Screen.height/2-100,360,60),"ПАУЗА",titleStyle);
+            if(GUI.Button(new Rect(Screen.width/2-110,Screen.height/2,220,48),"ПРОДОЛЖИТЬ",buttonStyle))TogglePause();
+            if(GUI.Button(new Rect(Screen.width/2-110,Screen.height/2+60,220,44),"В ГЛАВНОЕ МЕНЮ",buttonStyle)){SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);}
+        }
+        if(completed)
+        {
+            DrawOverlay();
+            GUI.Label(new Rect(Screen.width/2-320,Screen.height/2-125,640,70),"ОСТРОВ ВСПОМНИЛ",titleStyle);
+            GUI.Label(new Rect(Screen.width/2-300,Screen.height/2-35,600,50),"Ты вернул свет и услышал последний голос.",smallStyle);
+            GUI.Label(new Rect(Screen.width/2-300,Screen.height/2+10,600,35),"Найдено воспоминаний: "+memoriesFound+"/7",hudStyle);
+            if(GUI.Button(new Rect(Screen.width/2-110,Screen.height/2+70,220,48),"ИГРАТЬ СНОВА",buttonStyle))SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+    }
+
+    void DrawOverlay()
+    {
+        GUI.color=new Color(.015f,.035f,.055f,.88f);
+        GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
+        GUI.color=Color.white;
+    }
+    void DrawNotice(string msg)
+    {
+        GUI.color=new Color(.015f,.04f,.06f,.86f);
+        GUI.Box(new Rect(Screen.width/2-310,70,620,58),"");
+        GUI.color=Color.white;
+        GUI.Label(new Rect(Screen.width/2-290,84,580,34),msg,smallStyle);
+    }
+}
+
+public class EchoPlayerController : MonoBehaviour
+{
+    CharacterController controller; Transform cam; float pitch; float vertical; float walk=5.1f; float gravity=-22f;
+    void Start(){controller=GetComponent<CharacterController>();cam=GetComponentInChildren<Camera>().transform;}
+    void Update()
+    {
+        if(EchoIslandGame.Instance==null||!EchoIslandGame.Instance.started||EchoIslandGame.Instance.paused||EchoIslandGame.Instance.completed)return;
+        float mx=Input.GetAxis("Mouse X")*2.1f;
+        float my=Input.GetAxis("Mouse Y")*2.1f;
+        transform.Rotate(Vector3.up*mx);
+        pitch=Mathf.Clamp(pitch-my,-82,82);cam.localRotation=Quaternion.Euler(pitch,0,0);
+        Vector3 move=transform.right*Input.GetAxisRaw("Horizontal")+transform.forward*Input.GetAxisRaw("Vertical");
+        if(move.sqrMagnitude>1)move.Normalize();
+        float speed=Input.GetKey(KeyCode.LeftShift)?8f:walk;
+        if(controller.isGrounded&&vertical<0)vertical=-2f;
+        if(controller.isGrounded&&Input.GetKeyDown(KeyCode.Space))vertical=8f;
+        vertical+=gravity*Time.deltaTime;
+        controller.Move((move*speed+Vector3.up*vertical)*Time.deltaTime);
+    }
+}
+
+public class EchoShrine : MonoBehaviour
+{
+    public string displayName;
+    public Renderer orb;
+    public Material litMaterial;
+    public Light pointLight;
+    public bool activated;
+    public void Activate()
+    {
+        if(activated)return;
+        activated=true;
+        if(orb)orb.material=litMaterial;
+        if(pointLight){pointLight.intensity=4.5f;pointLight.range=13f;}
+        EchoIslandGame.Instance.ShrineActivated(this);
+    }
+}
+
+public class MemoryShard : MonoBehaviour
+{
+    public int index;
+    public bool found;
+    Renderer rend; Collider col; float baseY; float phase; float pulseUntil;
+    void Start(){rend=GetComponent<Renderer>();col=GetComponent<Collider>();baseY=transform.position.y;phase=index*.8f;}
+    void Update()
+    {
+        if(found)return;
+        transform.Rotate(0,48*Time.deltaTime,0);
+        Vector3 p=transform.position;p.y=baseY+Mathf.Sin(Time.time*1.6f+phase)*.18f;transform.position=p;
+        if(Time.time<pulseUntil&&rend)rend.material.color=Color.white;
+    }
+    public void ShowPulse(float duration){pulseUntil=Time.time+duration;}
+    public void Collect()
+    {
+        if(found)return;found=true;
+        EchoIslandGame.Instance.MemoryCollected(this);
+        Destroy(gameObject);
+    }
+}
+
+public class EchoBridge : MonoBehaviour
+{
+    public Renderer rendererRef;
+    public Collider colliderRef;
+    float visibleUntil;
+    void Start(){SetVisible(false);}
+    public void Reveal(float duration){visibleUntil=Time.time+duration;SetVisible(true);}
+    void Update(){if(visibleUntil>0&&Time.time>visibleUntil){visibleUntil=0;SetVisible(false);}}
+    void SetVisible(bool value)
+    {
+        if(rendererRef)rendererRef.enabled=value;
+        if(colliderRef)colliderRef.enabled=value;
+    }
+}
+
+public class GateTrigger : MonoBehaviour
+{
+    // Gate completion is checked by the main game controller.
+}
