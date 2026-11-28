@@ -23,6 +23,16 @@ public static class EchoIslandProjectSetup
         game.rockPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Nature/stone-large.glb");
         game.grassPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Nature/grass-large.glb");
         game.flowerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Nature/flower-purple.glb");
+        game.ruinWallPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Ruins/wall-half.glb");
+        game.ruinCornerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Ruins/wall-corner-half.glb");
+        game.ruinHalfWallPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Ruins/wall-half-modular.glb");
+        game.ruinPillarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Ruins/wall-pillar.glb");
+        game.ruinTowerBasePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Ruins/tower-hexagon-base.glb");
+        game.ruinTowerMidPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Ruins/tower-hexagon-mid.glb");
+        game.ruinTowerTopPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Ruins/tower-hexagon-top.glb");
+        game.ruinStairsPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Ruins/stairs-stone.glb");
+        game.ruinRocksPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Ruins/rocks-large.glb");
+        game.ruinBridgePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Ruins/bridge-straight.glb");
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         PlayerSettings.productName = "Echo Island";
