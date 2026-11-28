@@ -297,16 +297,16 @@ public class EchoIslandGame : MonoBehaviour
             mesh.RecalculateNormals();
             MeshFilter filter=fall.AddComponent<MeshFilter>();filter.sharedMesh=mesh;
             MeshRenderer renderer=fall.AddComponent<MeshRenderer>();renderer.sharedMaterial=waterfallMat;
-            ParticleSystem spray=fall.AddComponent<ParticleSystem>();
+            GameObject sprayObject=new GameObject("Waterfall spray");
+            sprayObject.transform.position=center+Vector3.down*11.25f+outward*.8f;
+            ParticleSystem spray=sprayObject.AddComponent<ParticleSystem>();
             var main=spray.main;main.loop=true;main.duration=3f;main.startLifetime=1.1f;
             main.startSpeed=1.4f;main.startSize=new ParticleSystem.MinMaxCurve(.08f,.22f);
             main.startColor=new Color(.55f,.9f,1f,.65f);main.maxParticles=110;
             var emission=spray.emission;emission.rateOverTime=34;
             var shape=spray.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(2.8f,.25f,.6f);
-            spray.transform.position=center+Vector3.down*11.25f+outward*.8f;
             var noise=spray.noise;noise.enabled=true;noise.strength=.45f;
             spray.Play();
-            Primitive("Waterfall pool mist",PrimitiveType.Sphere,spray.transform.position,new Vector3(3.2f,.25f,2.1f),water);
         }
     }
 
