@@ -209,6 +209,11 @@ public class VaultGame : MonoBehaviour
             if(GUI.Button(new Rect(Screen.width/2-160,Screen.height/2+40,320,42),tool>=2?"Все инструменты открыты":"Разблокировать следующий инструмент — $"+cost))BuyTool();
             if(GUI.Button(new Rect(Screen.width/2-160,Screen.height/2+94,320,36),"Закрыть (U)"))showUpgrades=false;
         }
+        if(Cursor.lockState==CursorLockMode.Locked)
+        {
+            GUIStyle cross=new GUIStyle(GUI.skin.label){fontSize=22,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,normal={textColor=new Color(1f,.88f,.58f)}};
+            GUI.Label(new Rect(Screen.width/2-12,Screen.height/2-16,24,30),"+",cross);
+        }
         if(Cursor.lockState!=CursorLockMode.Locked)
         {
             GUI.color=new Color(0,0,0,.7f);GUI.Box(new Rect(Screen.width/2-130,Screen.height/2-35,260,70),"");GUI.color=Color.white;
