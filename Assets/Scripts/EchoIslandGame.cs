@@ -259,6 +259,9 @@ public class EchoIslandGame : MonoBehaviour
         camObj.tag="MainCamera";
         viewCamera=camObj.AddComponent<Camera>();
         viewCamera.fieldOfView=76;
+        viewCamera.farClipPlane=260f;
+        viewCamera.nearClipPlane=.08f;
+        viewCamera.allowHDR=true;
         camObj.transform.SetParent(player);
         camObj.transform.localPosition=new Vector3(0,.58f,0);
         pObj.AddComponent<EchoPlayerController>();
@@ -333,9 +336,9 @@ public class EchoIslandGame : MonoBehaviour
         {
             float a=i*Mathf.PI*.5f+.25f;
             Vector3 p=new Vector3(Mathf.Cos(a)*17.2f,-11.72f,5f+Mathf.Sin(a)*17.2f);
-            Primitive("Waterfall plunge pool",PrimitiveType.Cylinder,p,
+            GameObject pool=Primitive("Waterfall plunge pool",PrimitiveType.Cylinder,p,
                 new Vector3(4.4f,.08f,3.1f),water);
-            AddPointLight(new GameObject("Pool turquoise bounce").transform,new Color(.12f,.62f,.8f),.35f,5f);
+            AddPointLight(pool.transform,new Color(.12f,.62f,.8f),.35f,5f);
         }
 
         // Small emissive wayfinding stones add scale and a subtle magical atmosphere.
@@ -348,13 +351,6 @@ public class EchoIslandGame : MonoBehaviour
             AddPointLight(rune.transform,new Color(.08f,.62f,.9f),.22f,2.4f);
         }
 
-        // Softer camera response and longer view distance for the open island vista.
-        if(viewCamera)
-        {
-            viewCamera.farClipPlane=260f;
-            viewCamera.nearClipPlane=.08f;
-            viewCamera.allowHDR=true;
-        }
     }
 
     Material MakeWaterfallMaterial()
