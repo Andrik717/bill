@@ -154,8 +154,8 @@ public class EchoIslandGame : MonoBehaviour
         // Hidden bridge links the outer ruins. A sonar pulse reveals and solidifies it.
         for(int i=0;i<7;i++)
         {
-            Vector3 p=new Vector3(-3.9f+i*1.3f,.45f,21.2f);
-            GameObject b=Primitive("Veiled bridge stone",PrimitiveType.Cube,p,new Vector3(1.18f,.35f,1.8f),cyan);
+            Vector3 p=new Vector3(Mathf.Sin(i*.48f)*.85f,.45f,19.5f+i*1.1f);
+            GameObject b=Primitive("Veiled bridge stone",PrimitiveType.Cube,p,new Vector3(1.35f,.35f,1.2f),cyan);
             EchoBridge bridge=b.AddComponent<EchoBridge>();
             bridge.rendererRef=b.GetComponent<Renderer>();
             bridge.colliderRef=b.GetComponent<Collider>();
