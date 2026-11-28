@@ -87,8 +87,8 @@ public class EchoIslandGame : MonoBehaviour
         // A floating island surrounded by a deep, reflective-looking ocean.
         Primitive("Endless sea", PrimitiveType.Plane, new Vector3(0,-12,4), new Vector3(120,1,120), water);
         Primitive("Floating island foundation", PrimitiveType.Sphere, new Vector3(0,-2.2f,5), new Vector3(39,7,43), darkStone);
-        Primitive("Island upper shelf", PrimitiveType.Cylinder, new Vector3(0,-.05f,5), new Vector3(17.5f,.8f,18.5f), grass);
-        Primitive("Mossy clearing", PrimitiveType.Cylinder, new Vector3(0,.27f,5), new Vector3(16.7f,.12f,17.7f), grass);
+        Primitive("Island upper shelf", PrimitiveType.Cylinder, new Vector3(0,-.05f,5), new Vector3(35f,.8f,37f), grass);
+        Primitive("Mossy clearing", PrimitiveType.Cylinder, new Vector3(0,.27f,5), new Vector3(33.4f,.12f,35.4f), grass);
 
         // Broken rock teeth around the island rim.
         Random.InitState(4127);
@@ -145,7 +145,7 @@ public class EchoIslandGame : MonoBehaviour
         };
         for(int i=0;i<memoryPositions.Length;i++)
         {
-            GameObject s=Primitive("Echo memory "+(i+1),PrimitiveType.Octahedron,memoryPositions[i],Vector3.one*.58f,crystal);
+            GameObject s=Primitive("Echo memory "+(i+1),PrimitiveType.Sphere,memoryPositions[i],Vector3.one*.58f,crystal);
             s.AddComponent<MemoryShard>().index=i+1;
             AddPointLight(s.transform,new Color(.2f,.8f,1f),2.1f,5f);
             shards.Add(s.GetComponent<MemoryShard>());
