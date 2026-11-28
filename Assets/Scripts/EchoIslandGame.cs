@@ -261,7 +261,7 @@ public class EchoIslandGame : MonoBehaviour
         camObj.transform.SetParent(player);
         camObj.transform.localPosition=new Vector3(0,.58f,0);
         pObj.AddComponent<EchoPlayerController>();
-        GameObject lamp=new GameObject("Hand lantern").AddComponent<Light>();
+        Light lamp=new GameObject("Hand lantern").AddComponent<Light>();
         lamp.type=LightType.Point;lamp.color=new Color(.35f,.8f,1f);lamp.intensity=1.1f;lamp.range=7;
         lamp.transform.SetParent(camObj.transform);lamp.transform.localPosition=new Vector3(.25f,-.25f,.35f);
         AudioListener listener=camObj.AddComponent<AudioListener>();
