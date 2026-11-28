@@ -39,7 +39,7 @@ The Windows executable is not committed to Git because it is generated output an
 
 ## Art and licensing
 
-The island now combines original procedural ruins and gameplay props with seven imported Kenney Nature Kit 3D models (oak, palm and pine trees, detailed bush, rock, grass and flower). The source models are CC0 1.0 and their source/license are recorded in `Assets/Art/Nature/LICENSE.md`. The project uses Unity glTFast to import GLB models directly in the Editor. Procedural surface textures, fog, sky atmosphere, soft shadows and anti-aliasing are configured by the game. Official license references:
+The island combines original gameplay props with seven Kenney Nature Kit models and ten modular Kenney Castle Kit models (walls, pillars, tower pieces, stairs, rocks and bridge). Both packs are CC0 1.0; source and license notices are in `Assets/Art/Nature/LICENSE.md` and `Assets/Art/Ruins/LICENSE.md`. Unity glTFast imports the GLB models in the Editor. The scene builds four animated waterfall ribbons with spray particles, moving ocean/waterfall textures, a broken sanctuary, watchtowers, textured surfaces, fog, sky atmosphere, soft shadows and anti-aliasing. Press F3 in-game to show the live FPS counter. Official license references:
 - [Poly Haven — CC0 asset license](https://polyhaven.com/license)
 - [Kenney — game asset license FAQ](https://kenney.nl/support)
 
