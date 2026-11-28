@@ -27,6 +27,8 @@ public class EchoIslandGame : MonoBehaviour
     Transform portal;
     Material stone, darkStone, grass, gold, cyan, water, waterfallMat, wood, leaf, crystal, glow;
     Light keyLight;
+    float fpsSmoothed=60f;
+    bool showPerformance=false;
 
     void Awake()
     {
@@ -103,6 +105,7 @@ public class EchoIslandGame : MonoBehaviour
         darkStone.mainTexture = MakeNoiseTexture(new Color(.035f,.055f,.075f),new Color(.19f,.23f,.25f),512,9f);
         water.mainTexture = MakeNoiseTexture(new Color(.015f,.12f,.17f),new Color(.06f,.34f,.39f),512,4f);
         waterfallMat = MakeWaterfallMaterial();
+        waterfallMat.mainTexture = water.mainTexture;
 
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
         RenderSettings.ambientSkyColor = new Color(.28f,.38f,.52f);
@@ -262,6 +265,7 @@ public class EchoIslandGame : MonoBehaviour
         lamp.type=LightType.Point;lamp.color=new Color(.35f,.8f,1f);lamp.intensity=1.1f;lamp.range=7;
         lamp.transform.SetParent(camObj.transform);lamp.transform.localPosition=new Vector3(.25f,-.25f,.35f);
         AudioListener listener=camObj.AddComponent<AudioListener>();
+        QualitySettings.vSyncCount=0;
         Application.targetFrameRate=120;
     }
 
@@ -276,6 +280,7 @@ public class EchoIslandGame : MonoBehaviour
         m.DisableKeyword("_ALPHATEST_ON");
         m.EnableKeyword("_ALPHABLEND_ON");
         m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        m.SetInt("_Cull",0);
         m.renderQueue=3000;
         return m;
     }
@@ -460,6 +465,8 @@ public class EchoIslandGame : MonoBehaviour
 
     void Update()
     {
+        if(Time.unscaledDeltaTime>0)fpsSmoothed=Mathf.Lerp(fpsSmoothed,1f/Time.unscaledDeltaTime,Time.unscaledDeltaTime*3f);
+        if(Input.GetKeyDown(KeyCode.F3))showPerformance=!showPerformance;
         if(water)water.mainTextureOffset=new Vector2(Time.time*.012f,Time.time*.026f);
         if(waterfallMat)waterfallMat.mainTextureOffset=new Vector2(0,Time.time*.18f);
         if(pulseCooldown>0)pulseCooldown-=Time.deltaTime;
@@ -486,6 +493,7 @@ public class EchoIslandGame : MonoBehaviour
         GUI.Label(new Rect(36,64,300,26),"Источники света: "+shrinesLit+"/3",smallStyle);
         GUI.Label(new Rect(Screen.width-260,24,240,26),"ПАМЯТЬ: "+memoriesFound+"/7",smallStyle);
         GUI.Label(new Rect(Screen.width-260,52,240,26),"ЭХО: "+(pulseCooldown<=0?"ГОТОВО":pulseCooldown.ToString("0.0")+" сек"),smallStyle);
+        if(showPerformance)GUI.Label(new Rect(24,132,260,26),"FPS: "+Mathf.RoundToInt(fpsSmoothed)+"  |  F3 — скрыть",smallStyle);
         if(started&&!paused&&!completed)
         {
             GUIStyle cross=new GUIStyle(smallStyle){fontSize=24,alignment=TextAnchor.MiddleCenter};
